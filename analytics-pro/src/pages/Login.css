@@ -1,0 +1,99 @@
+/* Fullscreen centered layout */
+body {
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+}
+
+.login-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  /* beautiful gradient */
+  background: linear-gradient(135deg, #4b79a1, #283e51);
+  color: white;
+
+  animation: fadeIn 0.8s ease-out;
+}
+
+/* Title */
+.login-container h2 {
+  margin-bottom: 20px;
+  font-size: 28px;
+  text-align: center;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Inputs */
+.login-input {
+  width: 320px;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: none;
+
+  /* glass effect */
+  background: rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(8px);
+  color: white;
+  font-size: 15px;
+  outline: none;
+  transition: 0.3s;
+}
+
+.login-input::placeholder {
+  color: #e5e5e5;
+}
+
+.login-input:focus {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Button */
+.login-btn {
+  width: 320px;
+  padding: 14px;
+  margin-top: 15px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+
+  background: #00d4ff;
+  color: #000;
+  font-size: 16px;
+  font-weight: 600;
+
+  transition: 0.25s ease-in-out;
+}
+
+.login-btn:hover {
+  background: #19b5ff;
+  transform: translateY(-2px);
+}
+
+/* Links */
+.login-container a {
+  color: #00e1ff;
+  font-weight: 500;
+  text-decoration: underline;
+  transition: 0.2s;
+}
+
+.login-container a:hover {
+  color: #73efff;
+}
+
+/* Fade animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

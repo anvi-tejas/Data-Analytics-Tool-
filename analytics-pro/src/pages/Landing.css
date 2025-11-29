@@ -1,0 +1,93 @@
+/* Page background */
+.landing-container {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: linear-gradient(135deg, #3b5bdb, #1e293b);
+  font-family: "Poppins", sans-serif;
+  padding: 20px;
+}
+
+/* Center card */
+.landing-card {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 40px 50px;
+  border-radius: 20px;
+
+  text-align: center;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+
+  animation: fadeUp 1s ease-out;
+}
+
+/* Title */
+.landing-card h1 {
+  font-size: 36px;
+  color: #ffffff;
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+
+/* Subtitle */
+.landing-card p {
+  font-size: 16px;
+  color: #e0e7ff;
+  margin-bottom: 30px;
+}
+
+/* Buttons container */
+.landing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+/* Button base */
+.landing-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  font-size: 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.25s ease;
+}
+
+/* Login button */
+.login-btn {
+  background: #00d4ff;
+  color: black;
+}
+
+.login-btn:hover {
+  background: #29e0ff;
+  transform: translateY(-3px);
+}
+
+/* Signup button */
+.signup-btn {
+  background: rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: white;
+}
+
+.signup-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateY(-3px);
+}
+
+/* Fade + slide animation */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
