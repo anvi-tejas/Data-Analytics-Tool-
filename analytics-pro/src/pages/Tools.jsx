@@ -113,18 +113,23 @@ export default function Tools() {
                 <div className="text-muted">Count (numeric)</div>
                 <h4>{stats.count ?? "-"}</h4>
               </div>
+
               <div className="card-box">
-                <div className="text-muted">Mean</div>
-                <h4>{stats.mean !== null ? stats.mean.toFixed(3) : "-"}</h4>
-              </div>
-              <div className="card-box">
-                <div className="text-muted">Median</div>
-                <h4>{stats.median !== null ? stats.median.toFixed(3) : "-"}</h4>
-              </div>
-              <div className="card-box">
-                <div className="text-muted">Std Dev</div>
-                <h4>{stats.stddev !== null ? stats.stddev.toFixed(3) : "-"}</h4>
-              </div>
+  <div className="text-muted">Mean</div>
+  <h4>{typeof stats.mean === "number" ? stats.mean.toFixed(3) : "-"}</h4>
+</div>
+
+<div className="card-box">
+  <div className="text-muted">Median</div>
+  <h4>{typeof stats.median === "number" ? stats.median.toFixed(3) : "-"}</h4>
+</div>
+
+<div className="card-box">
+  <div className="text-muted">Std Dev</div>
+  <h4>{typeof stats.stddev === "number" ? stats.stddev.toFixed(3) : "-"}</h4>
+</div>
+
+
               <div className="card-box">
                 <div className="text-muted">Min</div>
                 <h4>{stats.min !== null ? stats.min : "-"}</h4>
