@@ -3,40 +3,42 @@ const cors = require("cors");
 const multer = require("multer");
 const csv = require("csv-parser");
 const fs = require("fs");
+const path = require("path");
+
+const { cleanData } = require("./utils/dataClean"); // FIX: import from utility
 
 const app = express();
 
-// CORS setup for React (localhost:3000)
-app.use(cors({
-  origin: ["http://localhost:3000", "http://localhost:5173"],
-  methods: "GET,POST",
-  allowedHeaders: "Content-Type"
-}));
+// FIX: Ensure uploads/ directory exists before multer tries to use it
+const UPLOADS_DIR = path.join(__dirname, "uploads");
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+// CORS setup for React dev servers
+app.use(
+  cors({
+    origin: ["http://localhost:3000", "http://localhost:5173"],
+    methods: "GET,POST",
+    allowedHeaders: "Content-Type",
+  }),
+);
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// Multer config
-const upload = multer({ dest: "uploads/" });
+// Multer config — stores files in uploads/
+const upload = multer({ dest: UPLOADS_DIR });
 
-// Clean data utility
-function cleanData(data) {
-  let cleaned = data.filter(row =>
-    Object.values(row).some(value => value !== "" && value !== null && value !== undefined)
-  );
-
-  let unique = [];
-  let jsonStrings = new Set();
-
-  cleaned.forEach(item => {
-    let str = JSON.stringify(item);
-    if (!jsonStrings.has(str)) {
-      jsonStrings.add(str);
-      unique.push(item);
-    }
-  });
-
-  return unique;
+// ================================
+// Helper: safely delete a temp file
+// ================================
+function deleteTempFile(filePath) {
+  try {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (err) {
+    console.warn("⚠️  Could not delete temp file:", filePath, err.message);
+  }
 }
 
 // ================================
@@ -50,36 +52,51 @@ app.post("/upload", upload.single("file"), (req, res) => {
   const results = [];
   const filePath = req.file.path;
 
-  try {
-    fs.createReadStream(filePath)
-      .pipe(csv())
-      .on("data", data => results.push(data))
-      .on("end", () => {
-        fs.unlinkSync(filePath);
+  // FIX: No try/catch around streams — handle errors via .on("error") instead
+  fs.createReadStream(filePath)
+    .pipe(csv())
+    .on("data", (data) => results.push(data))
+    .on("end", () => {
+      deleteTempFile(filePath); // FIX: always clean up
 
-        const cleanedData = cleanData(results);
+      // FIX: Handle empty CSV gracefully
+      if (results.length === 0) {
+        return res
+          .status(422)
+          .json({ error: "CSV file is empty or has no valid rows" });
+      }
 
-        const summary = {
-          rows: cleanedData.length,
-          columns: cleanedData[0] ? Object.keys(cleanedData[0]).length : 0,
-          sample: cleanedData.slice(0, 10)
-        };
+      const cleanedData = cleanData(results);
 
-        res.json({ cleanedData, summary });
-      })
-      .on("error", err => {
-        console.error("CSV parsing error:", err);
-        res.status(500).json({ error: "Failed to parse CSV" });
-      });
+      if (cleanedData.length === 0) {
+        return res
+          .status(422)
+          .json({ error: "No data remaining after cleaning" });
+      }
 
-  } catch (err) {
-    console.error("File processing failed:", err);
-    res.status(500).json({ error: "Server error" });
-  }
+      const summary = {
+        originalRows: results.length,
+        rows: cleanedData.length,
+        removedRows: results.length - cleanedData.length,
+        columns: Object.keys(cleanedData[0]).length,
+        columnNames: Object.keys(cleanedData[0]),
+        sample: cleanedData.slice(0, 10),
+      };
+
+      res.json({ cleanedData, summary });
+    })
+    .on("error", (err) => {
+      // FIX: clean up temp file even on parse error
+      deleteTempFile(filePath);
+      console.error("❌ CSV parsing error:", err);
+      res.status(500).json({ error: "Failed to parse CSV file" });
+    });
 });
 
+// ================================
 // Start server
-const PORT = 5000;
+// ================================
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`✅ Backend running on http://localhost:${PORT}`);
 });

@@ -6,10 +6,14 @@ export default function Login() {
   const [password, setPassword] = useState("");
 
   const loginHandler = () => {
-    const users = JSON.parse(localStorage.getItem("users")) || [];
+    if (!username || !password) {
+      alert("Please enter username and password.");
+      return;
+    }
 
+    const users = JSON.parse(localStorage.getItem("users")) || [];
     const user = users.find(
-      (u) => u.username === username && u.password === password
+      (u) => u.username === username && u.password === password,
     );
 
     if (!user) {
@@ -17,12 +21,14 @@ export default function Login() {
       return;
     }
 
-    // ✅ SAVE LOGIN STATUS + USER
+    // FIX: store "true" as string so Protected check === "true" works
     localStorage.setItem("auth", "true");
     localStorage.setItem("user", JSON.stringify(user));
-
-    // Redirect
     window.location.href = "/dashboard";
+  };
+
+  const handleKey = (e) => {
+    if (e.key === "Enter") loginHandler();
   };
 
   return (
@@ -33,14 +39,18 @@ export default function Login() {
         type="text"
         placeholder="Username"
         className="login-input"
+        value={username}
         onChange={(e) => setUsername(e.target.value)}
+        onKeyDown={handleKey}
       />
 
       <input
         type="password"
         placeholder="Password"
         className="login-input"
+        value={password}
         onChange={(e) => setPassword(e.target.value)}
+        onKeyDown={handleKey}
       />
 
       <button className="btn btn-primary login-btn" onClick={loginHandler}>

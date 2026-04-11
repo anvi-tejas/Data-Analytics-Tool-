@@ -1,12 +1,13 @@
-
-import "./SummaryCard.css";
 import React from "react";
-export default function SummaryCards({summary}) {
-  if (!summary) return null;
+import "./SummaryCard.css";
+
+// FIX: was exported as SummaryCards (plural) with wrong {summary} prop
+// Now correctly exported as SummaryCard with {title, value} props
+export default function SummaryCard({ title, value }) {
   return (
-    <div style={{display:"flex", gap:12}}>
-      <div style={{padding:12, background:"#fff", borderRadius:8}}>Rows: {summary.rows}</div>
-      <div style={{padding:12, background:"#fff", borderRadius:8}}>Cols: {summary.columns}</div>
+    <div className="summary-card">
+      <div className="summary-label">{title}</div>
+      <div className="summary-value">{value ?? "-"}</div>
     </div>
   );
 }

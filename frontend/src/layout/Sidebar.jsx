@@ -1,57 +1,51 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { MdDashboard, MdFileUpload, MdBuild, MdAssessment, MdSettings } from "react-icons/md";
+import {
+  MdDashboard,
+  MdFileUpload,
+  MdBuild,
+  MdAssessment,
+  MdSettings,
+  MdPerson,
+} from "react-icons/md";
 import "./Sidebar.css";
 
 export default function Sidebar({ isOpen }) {
-
   const location = useLocation();
+  const isActive = (path) => (location.pathname === path ? "active" : "");
+
+  const links = [
+    {
+      to: "/dashboard",
+      icon: <MdDashboard className="icon" />,
+      label: "Dashboard",
+    },
+    { to: "/upload", icon: <MdFileUpload className="icon" />, label: "Upload" },
+    { to: "/tools", icon: <MdBuild className="icon" />, label: "Tools" },
+    {
+      to: "/reports",
+      icon: <MdAssessment className="icon" />,
+      label: "Reports",
+    },
+    {
+      to: "/settings",
+      icon: <MdSettings className="icon" />,
+      label: "Settings",
+    },
+    // FIX: Profile route was missing from both App.jsx and Sidebar
+    { to: "/profile", icon: <MdPerson className="icon" />, label: "Profile" },
+  ];
 
   return (
     <div className={`sidebar ${isOpen ? "open" : ""}`}>
       <h2 className="logo">Analytics Pro</h2>
-
       <nav className="menu">
-        <Link
-  to="/dashboard"
-  className={`menu-item ${location.pathname === "/dashboard" ? "active" : ""}`}
->
-  <MdDashboard className="icon" />
-  Dashboard
-</Link>
-
-
-        <Link
-          to="/upload"
-          className={`menu-item ${location.pathname === "/upload" ? "active" : ""}`}
-        >
-          <MdFileUpload className="icon" />
-          Upload
-        </Link>
-
-        <Link
-          to="/tools"
-          className={`menu-item ${location.pathname === "/tools" ? "active" : ""}`}
-        >
-          <MdBuild className="icon" />
-          Tools
-        </Link>
-
-        <Link
-          to="/reports"
-          className={`menu-item ${location.pathname === "/reports" ? "active" : ""}`}
-        >
-          <MdAssessment className="icon" />
-          Reports
-        </Link>
-
-        <Link
-          to="/settings"
-          className={`menu-item ${location.pathname === "/settings" ? "active" : ""}`}
-        >
-          <MdSettings className="icon" />
-          Settings
-        </Link>
+        {links.map(({ to, icon, label }) => (
+          <Link key={to} to={to} className={`menu-item ${isActive(to)}`}>
+            {icon}
+            {label}
+          </Link>
+        ))}
       </nav>
     </div>
   );

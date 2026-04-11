@@ -1,62 +1,75 @@
-import React, { useState } from "react";
+import React from "react";
 import DashboardLayout from "../layout/DashboardLayout";
-import FileUpload from "../components/Data/FileUpload";   // <-- IMPORTANT
+import FileUpload from "../components/Data/FileUpload";
+import { useData } from "../context/DataContext";
 import "./Upload.css";
 
 export default function Upload() {
-  const [data, setData] = useState([]);
-  const [summary, setSummary] = useState(null);
+  // FIX: read from DataContext — data persists across navigation
+  const { uploadedData: data, summary, setData } = useData();
 
-  // Callback from FileUpload.jsx
   const handleUploaded = (cleaned, summaryData) => {
-    setData(cleaned);
-    setSummary(summaryData);
+    setData(cleaned, summaryData);
   };
 
   return (
     <DashboardLayout>
       <div className="upload-page">
-
         <h2 className="upload-title">Upload Your Dataset</h2>
-        <p className="upload-subtitle">Upload CSV files to clean, process and analyze.</p>
+        <p className="upload-subtitle">
+          Upload CSV files to clean, process and analyze.
+        </p>
 
-        {/* This shows your working upload UI */}
         <FileUpload onData={handleUploaded} />
 
-        {/* Show summary after upload */}
         {summary && (
           <div className="upload-summary-card">
             <h3>Upload Summary</h3>
-            <p><strong>Total Rows:</strong> {summary.rows}</p>
-            <p><strong>Total Columns:</strong> {summary.columns}</p>
+            <p>
+              <strong>Original Rows:</strong> {summary.originalRows}
+            </p>
+            <p>
+              <strong>Cleaned Rows:</strong> {summary.rows}
+            </p>
+            <p>
+              <strong>Removed Rows:</strong> {summary.removedRows}
+            </p>
+            <p>
+              <strong>Total Columns:</strong> {summary.columns}
+            </p>
+            {summary.columnNames?.length > 0 && (
+              <p>
+                <strong>Columns:</strong> {summary.columnNames.join(", ")}
+              </p>
+            )}
           </div>
         )}
 
-        {/* Show sample data */}
         {data.length > 0 && (
           <div className="upload-preview">
-            <h3>Sample Rows</h3>
-            <table className="upload-table">
-              <thead>
-                <tr>
-                  {Object.keys(data[0]).map((key) => (
-                    <th key={key}>{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.slice(0, 5).map((row, i) => (
-                  <tr key={i}>
-                    {Object.values(row).map((value, j) => (
-                      <td key={j}>{value}</td>
+            <h3>Sample Rows (first 5)</h3>
+            <div style={{ overflowX: "auto" }}>
+              <table className="upload-table">
+                <thead>
+                  <tr>
+                    {Object.keys(data[0]).map((key) => (
+                      <th key={key}>{key}</th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.slice(0, 5).map((row, i) => (
+                    <tr key={i}>
+                      {Object.values(row).map((value, j) => (
+                        <td key={j}>{value}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
-
       </div>
     </DashboardLayout>
   );

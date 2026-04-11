@@ -1,8 +1,12 @@
-// Convert selected column to numeric array
+// FIX: Filter empty strings BEFORE converting to Number
+// Number("") === 0 which skews all calculations
 export function toNumberArray(data, column) {
   return data
-    .map(r => Number(r[column]))
-    .filter(v => !isNaN(v));
+    .map((r) => r[column])
+    .filter(
+      (v) => v !== "" && v !== null && v !== undefined && !isNaN(Number(v)),
+    )
+    .map(Number);
 }
 
 export function mean(arr) {
@@ -22,10 +26,11 @@ export function median(arr) {
 export function mode(arr) {
   if (!arr.length) return null;
   const freq = {};
-  arr.forEach(n => freq[n] = (freq[n] || 0) + 1);
+  arr.forEach((n) => (freq[n] = (freq[n] || 0) + 1));
   const maxCount = Math.max(...Object.values(freq));
-  const modeValue = Object.keys(freq).find(k => freq[k] === maxCount);
-  return { value: modeValue, count: maxCount };
+  const modeKey = Object.keys(freq).find((k) => freq[k] === maxCount);
+  // FIX: Object.keys() always returns strings — cast back to Number
+  return { value: Number(modeKey), count: maxCount };
 }
 
 export function min(arr) {
@@ -41,6 +46,8 @@ export function max(arr) {
 export function stddev(arr) {
   if (!arr.length) return null;
   const m = mean(arr);
-  const variance = mean(arr.map(x => (x - m) ** 2));
-  return Math.sqrt(variance);
+  // Population standard deviation
+  const avgSquaredDev =
+    arr.map((x) => (x - m) ** 2).reduce((a, b) => a + b, 0) / arr.length;
+  return Math.sqrt(avgSquaredDev);
 }
