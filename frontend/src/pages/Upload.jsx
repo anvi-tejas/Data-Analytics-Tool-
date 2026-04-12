@@ -1,11 +1,11 @@
 import React from "react";
 import DashboardLayout from "../layout/DashboardLayout";
 import FileUpload from "../components/Data/FileUpload";
+import CleaningReport from "../components/Data/CleaningReport";
 import { useData } from "../context/DataContext";
 import "./Upload.css";
 
 export default function Upload() {
-  // FIX: read from DataContext — data persists across navigation
   const { uploadedData: data, summary, setData } = useData();
 
   const handleUploaded = (cleaned, summaryData) => {
@@ -22,8 +22,12 @@ export default function Upload() {
 
         <FileUpload onData={handleUploaded} />
 
+        {/* Cleaning Report — shows after upload */}
+        {summary && <CleaningReport summary={summary} />}
+
+        {/* Upload summary */}
         {summary && (
-          <div className="upload-summary-card">
+          <div className="upload-summary-card" style={{ marginTop: 16 }}>
             <h3>Upload Summary</h3>
             <p>
               <strong>Original Rows:</strong> {summary.originalRows}
@@ -37,6 +41,9 @@ export default function Upload() {
             <p>
               <strong>Total Columns:</strong> {summary.columns}
             </p>
+            <p>
+              <strong>Missing Value Strategy:</strong> {summary.strategy}
+            </p>
             {summary.columnNames?.length > 0 && (
               <p>
                 <strong>Columns:</strong> {summary.columnNames.join(", ")}
@@ -45,8 +52,9 @@ export default function Upload() {
           </div>
         )}
 
-        {data.length > 0 && (
-          <div className="upload-preview">
+        {/* Sample preview */}
+        {data && data.length > 0 && (
+          <div className="upload-preview" style={{ marginTop: 16 }}>
             <h3>Sample Rows (first 5)</h3>
             <div style={{ overflowX: "auto" }}>
               <table className="upload-table">
@@ -61,7 +69,7 @@ export default function Upload() {
                   {data.slice(0, 5).map((row, i) => (
                     <tr key={i}>
                       {Object.values(row).map((value, j) => (
-                        <td key={j}>{value}</td>
+                        <td key={j}>{String(value)}</td>
                       ))}
                     </tr>
                   ))}

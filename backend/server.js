@@ -11,12 +11,10 @@ const authRoutes = require("./routes/auth");
 const { protect } = require("./middleware/authMiddleware");
 const { cleanData } = require("./utils/dataClean");
 
-// Connect to MongoDB
 connectDB();
 
 const app = express();
 
-// CORS
 app.use(
   cors({
     origin: ["http://localhost:3000", "http://localhost:5173"],
@@ -28,37 +26,29 @@ app.use(
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// Ensure uploads/ directory exists
 const UPLOADS_DIR = path.join(__dirname, "uploads");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const upload = multer({ dest: UPLOADS_DIR });
 
-// ================================
-// Auth Routes (public)
-// ================================
 app.use("/api/auth", authRoutes);
 
-// ================================
-// Helper: safely delete temp file
-// ================================
 function deleteTempFile(filePath) {
   try {
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   } catch (err) {
-    console.warn("⚠️  Could not delete temp file:", filePath, err.message);
+    console.warn("⚠️ Could not delete temp file:", err.message);
   }
 }
 
 // ================================
-// POST /upload  (protected)
+// POST /upload (protected)
 // ================================
 app.post("/upload", protect, upload.single("file"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "No file uploaded" });
-  }
+  if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+  const strategy = req.body.strategy || "mean";
+  const outlierThreshold = Number(req.body.outlierThreshold) || 3;
 
   const results = [];
   const filePath = req.file.path;
@@ -75,9 +65,15 @@ app.post("/upload", protect, upload.single("file"), (req, res) => {
           .json({ error: "CSV file is empty or has no valid rows" });
       }
 
-      const cleanedData = cleanData(results);
+      const { cleaned, missingReport, columnTypes, outlierReport } = cleanData(
+        results,
+        {
+          strategy,
+          outlierThreshold,
+        },
+      );
 
-      if (cleanedData.length === 0) {
+      if (cleaned.length === 0) {
         return res
           .status(422)
           .json({ error: "No data remaining after cleaning" });
@@ -85,14 +81,18 @@ app.post("/upload", protect, upload.single("file"), (req, res) => {
 
       const summary = {
         originalRows: results.length,
-        rows: cleanedData.length,
-        removedRows: results.length - cleanedData.length,
-        columns: Object.keys(cleanedData[0]).length,
-        columnNames: Object.keys(cleanedData[0]),
-        sample: cleanedData.slice(0, 10),
+        rows: cleaned.length,
+        removedRows: results.length - cleaned.length,
+        columns: Object.keys(cleaned[0]).length,
+        columnNames: Object.keys(cleaned[0]),
+        columnTypes,
+        missingReport,
+        outlierReport,
+        strategy,
+        sample: cleaned.slice(0, 10),
       };
 
-      res.json({ cleanedData, summary });
+      res.json({ cleanedData: cleaned, summary });
     })
     .on("error", (err) => {
       deleteTempFile(filePath);
@@ -101,10 +101,7 @@ app.post("/upload", protect, upload.single("file"), (req, res) => {
     });
 });
 
-// ================================
-// Start server
-// ================================
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`✅ Backend running on http://localhost:${PORT}`);
-});
+app.listen(PORT, () =>
+  console.log(`✅ Backend running on http://localhost:${PORT}`),
+);
