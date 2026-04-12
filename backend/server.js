@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
@@ -5,33 +6,43 @@ const csv = require("csv-parser");
 const fs = require("fs");
 const path = require("path");
 
-const { cleanData } = require("./utils/dataClean"); // FIX: import from utility
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/auth");
+const { protect } = require("./middleware/authMiddleware");
+const { cleanData } = require("./utils/dataClean");
+
+// Connect to MongoDB
+connectDB();
 
 const app = express();
 
-// FIX: Ensure uploads/ directory exists before multer tries to use it
-const UPLOADS_DIR = path.join(__dirname, "uploads");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-
-// CORS setup for React dev servers
+// CORS
 app.use(
   cors({
     origin: ["http://localhost:3000", "http://localhost:5173"],
     methods: "GET,POST",
-    allowedHeaders: "Content-Type",
+    allowedHeaders: "Content-Type,Authorization",
   }),
 );
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// Multer config — stores files in uploads/
+// Ensure uploads/ directory exists
+const UPLOADS_DIR = path.join(__dirname, "uploads");
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
 const upload = multer({ dest: UPLOADS_DIR });
 
 // ================================
-// Helper: safely delete a temp file
+// Auth Routes (public)
+// ================================
+app.use("/api/auth", authRoutes);
+
+// ================================
+// Helper: safely delete temp file
 // ================================
 function deleteTempFile(filePath) {
   try {
@@ -42,9 +53,9 @@ function deleteTempFile(filePath) {
 }
 
 // ================================
-// 🚀 CSV UPLOAD ROUTE
+// POST /upload  (protected)
 // ================================
-app.post("/upload", upload.single("file"), (req, res) => {
+app.post("/upload", protect, upload.single("file"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: "No file uploaded" });
   }
@@ -52,14 +63,12 @@ app.post("/upload", upload.single("file"), (req, res) => {
   const results = [];
   const filePath = req.file.path;
 
-  // FIX: No try/catch around streams — handle errors via .on("error") instead
   fs.createReadStream(filePath)
     .pipe(csv())
     .on("data", (data) => results.push(data))
     .on("end", () => {
-      deleteTempFile(filePath); // FIX: always clean up
+      deleteTempFile(filePath);
 
-      // FIX: Handle empty CSV gracefully
       if (results.length === 0) {
         return res
           .status(422)
@@ -86,7 +95,6 @@ app.post("/upload", upload.single("file"), (req, res) => {
       res.json({ cleanedData, summary });
     })
     .on("error", (err) => {
-      // FIX: clean up temp file even on parse error
       deleteTempFile(filePath);
       console.error("❌ CSV parsing error:", err);
       res.status(500).json({ error: "Failed to parse CSV file" });

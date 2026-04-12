@@ -11,10 +11,11 @@ import Landing from "./pages/Landing.jsx";
 import SignUp from "./pages/SignUp.jsx";
 import Profile from "./pages/Profile.jsx";
 
-// FIX: check for string "true", not just key existence
+// FIX: check both auth flag AND token presence
 const Protected = ({ children }) => {
   const logged = localStorage.getItem("auth") === "true";
-  return logged ? children : <Navigate to="/login" />;
+  const token = localStorage.getItem("token");
+  return logged && token ? children : <Navigate to="/login" />;
 };
 
 export default function App() {
@@ -65,7 +66,6 @@ export default function App() {
             </Protected>
           }
         />
-        {/* FIX: Profile route was missing */}
         <Route
           path="/profile"
           element={

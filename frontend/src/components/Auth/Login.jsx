@@ -1,30 +1,39 @@
 import React, { useState } from "react";
+import axios from "axios";
+const login = (username, password) =>
+  axios.post("http://localhost:5000/api/auth/login", { username, password });
 import "./Login.css";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const loginHandler = () => {
+  const loginHandler = async () => {
     if (!username || !password) {
-      alert("Please enter username and password.");
+      setError("Please enter username and password.");
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-    const user = users.find(
-      (u) => u.username === username && u.password === password,
-    );
+    setLoading(true);
+    setError("");
 
-    if (!user) {
-      alert("Invalid username or password");
-      return;
+    try {
+      const res = await login(username, password);
+      const { token, user } = res.data;
+
+      // Store JWT token + user info
+      localStorage.setItem("token", token);
+      localStorage.setItem("auth", "true");
+      localStorage.setItem("user", JSON.stringify(user));
+
+      window.location.href = "/dashboard";
+    } catch (err) {
+      setError(err.response?.data?.error || "Login failed. Try again.");
     }
 
-    // FIX: store "true" as string so Protected check === "true" works
-    localStorage.setItem("auth", "true");
-    localStorage.setItem("user", JSON.stringify(user));
-    window.location.href = "/dashboard";
+    setLoading(false);
   };
 
   const handleKey = (e) => {
@@ -34,6 +43,12 @@ export default function Login() {
   return (
     <div className="login-container">
       <h2>Welcome to Analytics Pro</h2>
+
+      {error && (
+        <div style={{ color: "red", fontSize: 13, marginBottom: 8 }}>
+          {error}
+        </div>
+      )}
 
       <input
         type="text"
@@ -53,8 +68,12 @@ export default function Login() {
         onKeyDown={handleKey}
       />
 
-      <button className="btn btn-primary login-btn" onClick={loginHandler}>
-        Login
+      <button
+        className="btn btn-primary login-btn"
+        onClick={loginHandler}
+        disabled={loading}
+      >
+        {loading ? "Logging in..." : "Login"}
       </button>
 
       <p style={{ marginTop: "10px" }}>

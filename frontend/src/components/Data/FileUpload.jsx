@@ -1,6 +1,12 @@
 import React, { useState } from "react";
-import axios from "axios";
 import { useData } from "../../context/DataContext";
+import axios from "axios";
+const API = axios.create({ baseURL: "http://localhost:5000" });
+API.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 export default function FileUpload({ onData }) {
   const [file, setFile] = useState(null);
@@ -15,16 +21,17 @@ export default function FileUpload({ onData }) {
     setLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:5000/upload", fd, {
+      // Uses the API instance which auto-attaches the JWT token
+      const res = await API.post("/upload", fd, {
+        baseURL: "http://localhost:5000",
         headers: { "Content-Type": "multipart/form-data" },
       });
 
       const cleaned = res.data.cleanedData || [];
       const summary = res.data.summary || {};
 
-      // FIX: store full data in React context, not localStorage
-      // Only store lightweight summary in localStorage for Settings/Reports header
       setData(cleaned, summary);
+
       try {
         localStorage.setItem("uploadedSummary", JSON.stringify(summary));
       } catch (e) {
@@ -33,8 +40,15 @@ export default function FileUpload({ onData }) {
 
       if (onData) onData(cleaned, summary);
     } catch (err) {
-      console.error(err);
-      alert("Upload failed. Is the backend running on port 5000?");
+      if (err.response?.status === 401) {
+        alert("Session expired. Please log in again.");
+        localStorage.clear();
+        window.location.href = "/login";
+      } else {
+        alert(
+          err.response?.data?.error || "Upload failed. Is the backend running?",
+        );
+      }
     }
 
     setLoading(false);
